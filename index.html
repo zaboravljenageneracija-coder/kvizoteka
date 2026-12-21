@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kvizoteka</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #111827;
+      --border: #e2e8f0;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --bad-bg: #fef2f2;
+      --bad-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #fff;
+    }
+
+    .question-title {
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .option:hover {
+      background: #f1f5f9;
+    }
+
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      margin-top: 10px;
+    }
+
+    .hidden { display: none; }
+
+    .score-box {
+      text-align: center;
+      padding: 16px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      margin-bottom: 16px;
+    }
+
+    .score-big {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+
+    .review-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    .review-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .review-bad { background: var(--bad-bg); color: var(--bad-text); }
+
+    .mail-status {
+      font-size: 0.88rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .error-msg {
+      color: #b91c1c;
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Kvizoteka</h1>
+      <p>Upiši igrače, odaberi kategoriju i kreni!</p>
+    </header>
+
+    <!-- 1. POČETNA STRANICA -->
+    <section id="homeScreen" class="card">
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div>
+          <label class="field-label" for="person1">Osoba 1 *</label>
+          <input id="person1" type="text" placeholder="Ime prve osobe" />
+        </div>
+        <div>
+          <label class="field-label" for="person2">Osoba 2 (opcionalno)</label>
+          <input id="person2" type="text" placeholder="Za kvizove u dvoje" />
+        </div>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label class="field-label" for="categorySelect">Odaberi kategoriju</label>
+        <select id="categorySelect">
+          <option value="opca_test">Opća kultura (testna – 5 pitanja)</option>
+          <option value="uskoro_1" disabled>Parovi / u dvoje (uskoro)</option>
+          <option value="uskoro_2" disabled>Film i glazba (uskoro)</option>
+        </select>
+      </div>
+
+      <button id="startBtn" type="button">Pokreni kviz</button>
+      <div id="homeError" class="error-msg hidden"></div>
+    </section>
+
+    <!-- 2. EKRAN S PITANJIMA -->
+    <section id="quizScreen" class="hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong id="activeCategoryLabel"></strong>
+        <span id="activePlayersLabel" style="color: var(--muted); font-size: 0.95rem;"></span>
+      </div>
+
+      <form id="quizForm">
+        <div id="questionsContainer"></div>
+        <button id="submitBtn" type="submit">Prikaži rezultate</button>
+      </form>
+    </section>
+
+    <!-- 3. EKRAN S REZULTATIMA -->
+    <section id="resultScreen" class="card hidden">
+      <div class="score-box">
+        <div id="resultPlayers" style="color: var(--muted);"></div>
+        <div class="score-big" id="resultScore"></div>
+        <div id="resultCategory" style="font-size: 0.95rem;"></div>
+      </div>
+
+      <div id="reviewContainer"></div>
+      <div class="mail-status" id="mailStatus">Šaljem rezultate u arhivu...</div>
+
+      <button id="restartBtn" type="button" class="btn-secondary">Povratak na početnu</button>
+    </section>
+  </div>
+
+  <script>
+    const WEB3FORMS_ACCESS_KEY = "ac9eab3f-989c-46f6-91f9-5d640756d305";
+
+    // Baza kategorija i pitanja (lako se kasnije dodaju nove kategorije)
+    const CATEGORIES = {
+      opca_test: {
+        title: "Opća kultura (testna)",
+        questions: [
+          {
+            id: "q1",
+            text: "1. Koji je glavni grad Hrvatske?",
+            options: ["Split", "Zagreb", "Rijeka", "Osijek"],
+            correct: "Zagreb"
+          },
+          {
+            id: "q2",
+            text: "2. Koliko je 7 × 8?",
+            options: ["54", "56", "58", "64"],
+            correct: "56"
+          },
+          {
+            id: "q3",
+            text: "3. Koji planet je najbliži Suncu?",
+            options: ["Venera", "Mars", "Merkur", "Zemlja"],
+            correct: "Merkur"
+          },
+          {
+            id: "q4",
+            text: "4. Koliko minuta traje jedno poluvrijeme nogometne utakmice?",
+            options: ["40", "45", "50", "60"],
+            correct: "45"
+          },
+          {
+            id: "q5",
+            text: "5. Koji ocean je najveći na Zemlji?",
+            options: ["Atlantski", "Indijski", "Arktički", "Tihi (Pacifik)"],
+            correct: "Tihi (Pacifik)"
+          }
+        ]
+      }
+    };
+
+    const homeScreen = document.getElementById("homeScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const resultScreen = document.getElementById("resultScreen");
+
+    const person1Input = document.getElementById("person1");
+    const person2Input = document.getElementById("person2");
+    const categorySelect = document.getElementById("categorySelect");
+    const startBtn = document.getElementById("startBtn");
+    const homeError = document.getElementById("homeError");
+
+    const activeCategoryLabel = document.getElementById("activeCategoryLabel");
+    const activePlayersLabel = document.getElementById("activePlayersLabel");
+    const questionsContainer = document.getElementById("questionsContainer");
+    const quizForm = document.getElementById("quizForm");
+    const submitBtn = document.getElementById("submitBtn");
+
+    const resultPlayers = document.getElementById("resultPlayers");
+    const resultScore = document.getElementById("resultScore");
+    const resultCategory = document.getElementById("resultCategory");
+    const reviewContainer = document.getElementById("reviewContainer");
+    const mailStatus = document.getElementById("mailStatus");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let currentState = {
+      person1: "",
+      person2: "",
+      categoryKey: ""
+    };
+
+    function getPlayersText() {
+      return currentState.person2
+        ? `${currentState.person1} i ${currentState.person2}`
+        : currentState.person1;
+    }
+
+    startBtn.addEventListener("click", () => {
+      const p1 = person1Input.value.trim();
+      const p2 = person2Input.value.trim();
+      const catKey = categorySelect.value;
+
+      if (!p1) {
+        homeError.textContent = "Upiši barem ime za Osobu 1.";
+        homeError.classList.remove("hidden");
+        return;
+      }
+
+      homeError.classList.add("hidden");
+      currentState = { person1: p1, person2: p2, categoryKey: catKey };
+
+      const cat = CATEGORIES[catKey];
+      activeCategoryLabel.textContent = cat.title;
+      activePlayersLabel.textContent = `Igrač(i): ${getPlayersText()}`;
+
+      questionsContainer.innerHTML = "";
+      cat.questions.forEach((q) => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const title = document.createElement("div");
+        title.className = "question-title";
+        title.textContent = q.text;
+        card.appendChild(title);
+
+        q.options.forEach((opt) => {
+          const lbl = document.createElement("label");
+          lbl.className = "option";
+
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = q.id;
+          input.value = opt;
+          input.required = true;
+
+          const span = document.createElement("span");
+          span.textContent = opt;
+
+          lbl.appendChild(input);
+          lbl.appendChild(span);
+          card.appendChild(lbl);
+        });
+
+        questionsContainer.appendChild(card);
+      });
+
+      homeScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    quizForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+
+      const cat = CATEGORIES[currentState.categoryKey];
+      const formData = new FormData(quizForm);
+
+      let score = 0;
+      const summaryLines = [];
+      reviewContainer.innerHTML = "";
+
+      cat.questions.forEach((q) => {
+        const chosen = formData.get(q.id);
+        const isCorrect = chosen === q.correct;
+        if (isCorrect) score++;
+
+        summaryLines.push(`${q.text} -> "${chosen}" [${isCorrect ? "TOČNO" : "NETOČNO, točno: " + q.correct}]`);
+
+        const div = document.createElement("div");
+        div.className = `review-item ${isCorrect ? "review-ok" : "review-bad"}`;
+        div.innerHTML = `<strong>${q.text}</strong><br/>Tvoj odgovor: ${chosen}${isCorrect ? " ✓" : ` ✗ (točno: ${q.correct})`}`;
+        reviewContainer.appendChild(div);
+      });
+
+      const total = cat.questions.length;
+      const playersText = getPlayersText();
+
+      resultPlayers.textContent = playersText;
+      resultScore.textContent = `${score} / ${total}`;
+      resultCategory.textContent = cat.title;
+      mailStatus.textContent = "Šaljem rezultate u pozadini...";
+
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      const payload = {
+        access_key: WEB3FORMS_ACCESS_KEY,
+        subject: `Kvizoteka | ${cat.title} | ${playersText} (${score}/${total})`,
+        from_name: "Kvizoteka",
+        osoba_1: currentState.person1,
+        osoba_2: currentState.person2 || "-",
+        kategorija: cat.title,
+        rezultat: `${score}/${total}`,
+        odgovori: summaryLines.join("\n"),
+        vrijeme: new Date().toLocaleString("hr-HR")
+      };
+
+      try {
+        const res = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          mailStatus.textContent = "Gotovo.";
+        } else {
+          mailStatus.textContent = "Greška: " + (json.message || "nepoznata greška");
+        }
+      } catch (err) {
+        mailStatus.textContent = "greška.";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    restartBtn.addEventListener("click", () => {
+      resultScreen.classList.add("hidden");
+      homeScreen.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  </script>
+</body>
+</html>
